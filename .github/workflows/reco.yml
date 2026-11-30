@@ -54,6 +54,7 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
+          BARK_KEY: ${{ secrets.BARK_KEY }}
           PYTHONIOENCODING: utf-8
       - name: 存歷史紀錄回 repo
         if: steps.dup.outputs.skip != '1'

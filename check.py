@@ -338,6 +338,7 @@ def main():
         popup('Reco-週選擇權工具', '\n'.join(lines))
     if (CLOUD and not MANUAL) or (EARLY and o.get('final_no')) or '--mail' in sys.argv:
         send_mail(mail_subject(o), mail_body(o))
+        send_bark(o)
 
 
 def mail_body(o):
@@ -420,6 +421,34 @@ def send_mail(subject, body):
         print('已寄信：' + subject)
     except Exception as e:
         print(f'寄信失敗：{e}')
+
+
+BARK_FILE = r'C:\Users\ihave\Desktop\我的專案\外匯USDJPY\4-1_H4吞噬新聞提醒\bark.txt'   # 本機共用（和台指開盤提醒同一支）
+
+
+def send_bark(o):
+    """Bark 手機推播。金鑰從環境變數 BARK_KEY（GitHub Secret）或本機 bark.txt 讀，不印出。"""
+    key = os.environ.get('BARK_KEY', '').strip()
+    if not key and os.path.exists(BARK_FILE):
+        key = open(BARK_FILE, encoding='utf-8').read().strip()
+    if not key:
+        print('（沒有 Bark 金鑰，略過推播）')
+        return
+    op, go = o.get('opt') or {}, o['verdict'] == '進場'
+    body = [o['why']]
+    if go and op.get('name'):
+        body.append(f"{op['name']}（{op['exp'][5:]}到期）")
+        body += [f"買 {'Call' if cp == 'C' else 'Put'} {op[cp]['K']:,} ×{op[cp].get('q', 1)}口 @{op[cp]['px']:g}"
+                 f"（5倍 {op[cp]['five']}・10倍 {op[cp]['ten']:,}）" for cp in o.get('buy', [])]
+    data = json.dumps(dict(device_key=key, title=mail_subject(o) + '｜週選', body='\n'.join(body),
+                           sound='alarm' if go else 'minuet', level='timeSensitive' if go else 'active',
+                           group='週選擇權', url='https://zaisss1.github.io/reco/'), ensure_ascii=False).encode('utf-8')
+    try:
+        _open(urllib.request.Request('https://api.day.app/push', data=data,
+                                     headers={'Content-Type': 'application/json; charset=utf-8'}), timeout=20)
+        print('Bark 已推播')
+    except Exception as e:
+        print(f'Bark 失敗：{type(e).__name__}')
 
 
 def ma_text(ma):
