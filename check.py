@@ -526,7 +526,7 @@ def history_html():
             f"<div class='hs' style='margin-top:10px'>每天記 12:00 之後第一次的正式結果；「補登」是用期交所成交資料回推 12:00 前最後成交價。</div></section>")
 
 
-def trades_html():
+def trades_html(asof=''):
     """實際交易（每天用 FinMind 重算損益，結束的單寫回 history.json）＋回測逐筆"""
     try:
         import reco_trades
@@ -569,7 +569,7 @@ def trades_html():
         y = Y.setdefault(d[:4], [0, 0, 0, 0]); y[0] += 1; y[1] += v > 0; y[2] += v; y[3] += src == '實際'
     yr = ''.join(f"<tr><td>{y}</td><td>{a}{f'（實際 {r}）' if r else ''}</td><td>{round(w / a * 100)}%</td><td>{sg(round(v))}</td></tr>" for y, (a, w, v, r) in sorted(Y.items()))
     last = max([d for d, _, _ in seq] or [''])
-    sum_sec = (f"<section><div class='sh'><div><div class='k'>SUMMARY</div><div class='h'>每年損益（回測＋實際）<span class='exp'>資料更新至 {today_tw():%Y/%m/%d}</span></div></div></div>"
+    sum_sec = (f"<section><div class='sh'><div><div class='k'>SUMMARY</div><div class='h'>每年損益（回測＋實際）<span class='exp'>資料更新至 {asof or today_tw().strftime('%Y/%m/%d')}</span></div></div></div>"
                f"<div class='hs' style='margin-bottom:10px'>{len(seq)} 組・勝率 {round(sum(v > 0 for _, v, _ in seq) / max(len(seq), 1) * 100)}%・淨 {eq:+,}・最大回撤 {dd:,}・最後進場 {last}</div>"
                f"<table class='hist yr'><tr><td>年</td><td>組數</td><td>勝率</td><td>淨損益</td></tr>{yr}</table></section>")
     return live_sec + sum_sec + bt_sec
@@ -707,7 +707,7 @@ footer{{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}}
 <section>{legs}</section>
 <section><div class="sh"><div><div class="k">CHECKLIST</div><div class="h">進場條件</div></div></div>{conds}</section>
 {history_html()}
-{trades_html()}
+{trades_html(hist[-1][0] if hist else '')}
 <section><div class="sh"><div><div class="k">TAIEX FUTURES</div><div class="h">近 25 日收盤</div></div>
 <div class="exp">{lo:,.0f} – {hi:,.0f}</div></div>{spark}
 <details><summary>查看每日收盤</summary><table>{rows}</table></details></section>
