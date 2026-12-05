@@ -335,7 +335,7 @@ def main():
                                  f"（超出85~110，依規則這一腳不買）")
     print('\n'.join(lines))
     if '--notify' in sys.argv:
-        popup('Reco-週選擇權工具', '\n'.join(lines))
+        popup('台指週選擇權12點買跨式提醒', '\n'.join(lines))
     if (CLOUD and not MANUAL) or (EARLY and o.get('final_no')) or '--mail' in sys.argv:
         send_mail(mail_subject(o), mail_body(o))
         send_bark(o)
@@ -589,7 +589,9 @@ def write_html(o, hist):
     rows = ''.join(f"<tr><td>{d}</td><td>{c:,.0f}</td></tr>" for d, c in reversed(hist))
 
     page = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Reco-週選擇權工具</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>台指週選擇權12點買跨式提醒</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141414'/%3E%3Crect x='7' y='12' width='6' height='12' rx='1' fill='%233ddc97'/%3E%3Crect x='17' y='6' width='8' height='19' rx='1' fill='%23ff6b5e'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{{--bg:#f5f4f0;--card:#fff;--ink:#141414;--mute:#8a8a85;--line:#e4e2dc;--acc:{accent}}}
@@ -644,7 +646,7 @@ footer{{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}}
 @media (max-width:560px){{.legs{{grid-template-columns:1fr}} .verdict .v{{font-size:46px}}
 .cond{{grid-template-columns:24px 1fr auto 62px;gap:8px}} .brand span{{display:block;margin:4px 0 0}}}}
 </style></head><body><div class="wrap">
-<header><div class="brand">Reco<span>週選擇權工具</span></div>
+<header><div class="brand">週選跨式<span>12:00 買 100 點・5倍／10倍出場</span></div>
 <div class="date"><b>{o['date']}・週{o['wd']}</b>更新 {now_tw():%H:%M}</div></header>
 <div class="hero"><div class="k">TODAY</div><div class="verdict"><div class="v">{V}</div><div class="e">{en}</div></div>
 <div class="why">{html.escape(o['why'])}</div></div>
@@ -708,7 +710,7 @@ NOTIFY_JS = """<div id="nt" class="note" style="display:none;margin-top:18px;col
   }
   function notify(t, b){
     if (!hasN || Notification.permission !== 'granted') return;
-    var opt = {body: b, tag: 'reco', renotify: true, requireInteraction: true};
+    var opt = {body: b, icon: 'data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141414'/%3E%3Crect x='7' y='12' width='6' height='12' rx='1' fill='%233ddc97'/%3E%3Crect x='17' y='6' width='8' height='19' rx='1' fill='%23ff6b5e'/%3E%3C/svg%3E', tag: 'reco', renotify: true, requireInteraction: true};
     try { if (reg && reg.showNotification) return reg.showNotification(t, opt); new Notification(t, opt); } catch (e) {}
   }
 
