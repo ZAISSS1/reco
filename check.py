@@ -599,14 +599,14 @@ def write_html(o, hist):
 *{{box-sizing:border-box}}
 body{{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}}
 .wrap{{max-width:760px;margin:0 auto;padding:32px 16px 48px}}
-header{{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:18px;border-bottom:1.5px solid var(--ink)}}
+header{{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:18px;border-bottom:1.5px solid var(--ink)}}
 .brand{{font-size:26px;font-weight:700;letter-spacing:-.03em}}
 .tabs{{display:flex;gap:6px;margin:14px 0 0}}
 .tabs a{{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);text-decoration:none;font-weight:600;white-space:nowrap}}
 .tabs a b{{font-variant-numeric:tabular-nums;margin-right:4px}}
 .tabs a.on{{background:var(--ink);color:var(--bg);border-color:var(--ink)}}
-.brand span{{font-weight:400;color:var(--mute);font-size:14px;margin-left:10px;letter-spacing:.12em}}
-.date{{text-align:right;font-size:12px;color:var(--mute);line-height:1.6}} .date b{{display:block;color:var(--ink);font-size:15px;font-weight:600}}
+.brand span{{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:4px;letter-spacing:.08em}}
+.date{{text-align:right;font-size:12px;color:var(--mute);line-height:1.6;white-space:nowrap}} .date b{{display:block;color:var(--ink);font-size:15px;font-weight:600}}
 .hero{{padding:36px 0 30px;border-bottom:1px solid var(--line)}}
 .k{{font-size:11px;letter-spacing:.2em;color:var(--mute);font-weight:600}}
 .verdict{{display:flex;align-items:baseline;gap:14px;margin:10px 0 8px}}
