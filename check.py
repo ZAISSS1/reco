@@ -335,7 +335,7 @@ def main():
                                  f"（超出85~110，依規則這一腳不買）")
     print('\n'.join(lines))
     if '--notify' in sys.argv:
-        popup('台指週選擇權12點買跨式提醒', '\n'.join(lines))
+        popup('選擇權-1200週選跨式-交易工具', '\n'.join(lines))
     if (CLOUD and not MANUAL) or (EARLY and o.get('final_no')) or '--mail' in sys.argv:
         send_mail(mail_subject(o), mail_body(o))
         send_bark(o)
@@ -589,7 +589,7 @@ def write_html(o, hist):
     rows = ''.join(f"<tr><td>{d}</td><td>{c:,.0f}</td></tr>" for d, c in reversed(hist))
 
     page = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>台指週選擇權12點買跨式提醒</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>選擇權-1200週選跨式-交易工具</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141414'/%3E%3Crect x='7' y='12' width='6' height='12' rx='1' fill='%233ddc97'/%3E%3Crect x='17' y='6' width='8' height='19' rx='1' fill='%23ff6b5e'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
