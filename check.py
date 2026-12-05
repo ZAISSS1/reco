@@ -559,7 +559,20 @@ def trades_html():
                       f"<td class='ht'>{sg(pn)}<div class='hs'>累計 {cum:,}</div></td></tr>"))
     bt_sec = (f"<section><div class='sh'><div><div class='k'>BACKTEST</div><div class='h'>回測逐筆<span class='exp'>{len(by)} 組・淨 {cum:+,}</span></div></div></div>"
               f"<details><summary>展開 2019～2026/11/02 每一組（進場條件、履約價、出場、損益）</summary><table class='hist'>{''.join(r for _, r in reversed(br))}</table></details></section>")
-    return live_sec + bt_sec
+    # 每年損益（回測＋實際，每天重算）
+    Y = {}; seq = []
+    for d in sorted(by): seq.append((d, sum(x['pnl'] for x in by[d]), '回測'))
+    for t in live[::-1]: seq.append((t['d'], sum(x['pnl'] for x in t['res']), '實際'))
+    eq = pk = dd = 0
+    for d, v, src in seq:
+        eq += v; pk = max(pk, eq); dd = min(dd, eq - pk)
+        y = Y.setdefault(d[:4], [0, 0, 0, 0]); y[0] += 1; y[1] += v > 0; y[2] += v; y[3] += src == '實際'
+    yr = ''.join(f"<tr><td>{y}</td><td>{a}{f'（實際 {r}）' if r else ''}</td><td>{round(w / a * 100)}%</td><td>{sg(round(v))}</td></tr>" for y, (a, w, v, r) in sorted(Y.items()))
+    last = max([d for d, _, _ in seq] or [''])
+    sum_sec = (f"<section><div class='sh'><div><div class='k'>SUMMARY</div><div class='h'>每年損益（回測＋實際）<span class='exp'>資料更新至 {today_tw():%Y/%m/%d}</span></div></div></div>"
+               f"<div class='hs' style='margin-bottom:10px'>{len(seq)} 組・勝率 {round(sum(v > 0 for _, v, _ in seq) / max(len(seq), 1) * 100)}%・淨 {eq:+,}・最大回撤 {dd:,}・最後進場 {last}</div>"
+               f"<table class='hist yr'><tr><td>年</td><td>組數</td><td>勝率</td><td>淨損益</td></tr>{yr}</table></section>")
+    return live_sec + sum_sec + bt_sec
 
 
 def write_html(o, hist):
