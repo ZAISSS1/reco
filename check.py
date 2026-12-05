@@ -526,6 +526,42 @@ def history_html():
             f"<div class='hs' style='margin-top:10px'>每天記 12:00 之後第一次的正式結果；「補登」是用期交所成交資料回推 12:00 前最後成交價。</div></section>")
 
 
+def trades_html():
+    """實際交易（每天用 FinMind 重算損益，結束的單寫回 history.json）＋回測逐筆"""
+    try:
+        import reco_trades
+        H = load_history()
+        tok = os.environ.get('FINMIND_TOKEN') or (open(TOKEN_FILE, encoding='utf-8').read().strip() if TOKEN_FILE else '')
+        live = reco_trades.live(H, tok, today_tw().isoformat()) if H else []
+        if CLOUD and H: json.dump(dict(sorted(H.items())), open(HIST_FILE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        bt = reco_trades.bt()
+    except Exception as e:
+        return f"<section><div class='note'>交易紀錄載入失敗：{html.escape(str(e))}</div></section>"
+    sg = lambda v: f"<span style='color:{'#d92d20' if v >= 0 else '#079455'};font-weight:600'>{v:+,}</span>"
+    pct = lambda v: '—' if v is None else f'{v:+.1f}%'
+    rows = []; tot = 0
+    for t in live:
+        legs = t['res']; pn = sum(x['pnl'] for x in legs); tot += pn
+        lg = '<br>'.join(f"{'Call' if x['cp'] == 'C' else 'Put'} {x['K']:,} ×{x['q']} @{x['px']:g}" for x in legs)
+        ex = '<br>'.join(f"{x['how']}{(' ' + x['xd'][5:]) if x['xd'] else ''}・{x['xp']:g}" for x in legs)
+        rows.append(f"<tr><td class='hd'>{t['d'][5:]}<span>週{t['wd']}</span></td><td class='hw'><b>{html.escape(t['name'] or '')}</b>（{(t['exp'] or '')[5:]}到期）<br>{lg}"
+                    f"<div class='hs'>20日 {pct(t['chg'])}・10日 {pct(t['r10'])}・3日 {pct(t['r3'])}</div></td><td class='hw'>{ex}</td><td class='ht'>{sg(pn)}</td></tr>")
+    live_sec = (f"<section><div class='sh'><div><div class='k'>TRADES</div><div class='h'>實際交易<span class='exp'>{len(live)} 組・合計 {tot:+,}</span></div></div></div>"
+                f"<table class='hist'>{''.join(rows) or '<tr><td>還沒有實際進場</td></tr>'}</table>"
+                "<div class='hs' style='margin-top:10px'>網站 12:00 進場紀錄（2026/11/03 起），每天用期交所日資料（FinMind）照出場規則重算；持有中的用最新收盤估。淨損益已扣每口每邊 22 元。</div></section>")
+    by = {}
+    for x in bt: by.setdefault(x['d'], []).append(x)
+    br = []; cum = 0
+    for d in sorted(by):
+        L = by[d]; pn = sum(x['pnl'] for x in L); cum += pn
+        lg = '<br>'.join(f"{'Call' if x['cp'] == 'C' else 'Put'} {x['K']:,} ×{x['q']} @{x['px']:g} → {x['st']} {x['xp']:g}" for x in L)
+        br.append((d, f"<tr><td class='hd'>{d[2:]}</td><td class='hw'>{L[0]['con']}<br>{lg}<div class='hs'>20日 {pct(L[0]['chg'])}・10日 {pct(L[0]['r10'])}・3日 {pct(L[0]['r3'])}</div></td>"
+                      f"<td class='ht'>{sg(pn)}<div class='hs'>累計 {cum:,}</div></td></tr>"))
+    bt_sec = (f"<section><div class='sh'><div><div class='k'>BACKTEST</div><div class='h'>回測逐筆<span class='exp'>{len(by)} 組・淨 {cum:+,}</span></div></div></div>"
+              f"<details><summary>展開 2019～2026/11/02 每一組（進場條件、履約價、出場、損益）</summary><table class='hist'>{''.join(r for _, r in reversed(br))}</table></details></section>")
+    return live_sec + bt_sec
+
+
 def write_html(o, hist):
     V = o['verdict']
     accent = {'進場': '#0a7d4f', '不進場': '#b4232c', '待確認': '#a16207'}[V]
@@ -658,6 +694,7 @@ footer{{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}}
 <section>{legs}</section>
 <section><div class="sh"><div><div class="k">CHECKLIST</div><div class="h">進場條件</div></div></div>{conds}</section>
 {history_html()}
+{trades_html()}
 <section><div class="sh"><div><div class="k">TAIEX FUTURES</div><div class="h">近 25 日收盤</div></div>
 <div class="exp">{lo:,.0f} – {hi:,.0f}</div></div>{spark}
 <details><summary>查看每日收盤</summary><table>{rows}</table></details></section>
