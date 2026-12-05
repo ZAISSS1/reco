@@ -600,7 +600,11 @@ def write_html(o, hist):
 body{{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}}
 .wrap{{max-width:760px;margin:0 auto;padding:32px 16px 48px}}
 header{{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:18px;border-bottom:1.5px solid var(--ink)}}
-.brand{{font-size:28px;font-weight:700;letter-spacing:-.03em}}
+.brand{{font-size:26px;font-weight:700;letter-spacing:-.03em}}
+.tabs{{display:flex;gap:6px;margin:14px 0 0}}
+.tabs a{{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);text-decoration:none;font-weight:600;white-space:nowrap}}
+.tabs a b{{font-variant-numeric:tabular-nums;margin-right:4px}}
+.tabs a.on{{background:var(--ink);color:var(--bg);border-color:var(--ink)}}
 .brand span{{font-weight:400;color:var(--mute);font-size:14px;margin-left:10px;letter-spacing:.12em}}
 .date{{text-align:right;font-size:12px;color:var(--mute);line-height:1.6}} .date b{{display:block;color:var(--ink);font-size:15px;font-weight:600}}
 .hero{{padding:36px 0 30px;border-bottom:1px solid var(--line)}}
@@ -643,11 +647,12 @@ td{{padding:7px 0;border-bottom:1px solid var(--line)}} td+td{{text-align:right}
 .hs{{font-size:11px;color:var(--mute);margin-top:3px}}
 .note{{font-size:13px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:#a16207}}
 footer{{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}}
-@media (max-width:560px){{.legs{{grid-template-columns:1fr}} .verdict .v{{font-size:46px}}
+@media (max-width:560px){{header{{flex-direction:column;align-items:flex-start;gap:10px}} .date{{text-align:left}} .brand{{font-size:21px}} .tabs a{{font-size:12px}} .legs{{grid-template-columns:1fr}} .verdict .v{{font-size:46px}}
 .cond{{grid-template-columns:24px 1fr auto 62px;gap:8px}} .brand span{{display:block;margin:4px 0 0}}}}
 </style></head><body><div class="wrap">
-<header><div class="brand">週選跨式<span>12:00 買 100 點・5倍／10倍出場</span></div>
+<header><div class="brand">選擇權-1200週選跨式-交易工具<span>12:00 買 100 點・5倍／10倍出場</span></div>
 <div class="date"><b>{o['date']}・週{o['wd']}</b>更新 {now_tw():%H:%M}</div></header>
+<nav class="tabs"><a href="https://zaisss1.github.io/txo-open-alert/"><b>08:45</b>日內波段</a><a href="https://zaisss1.github.io/reco/" class="on"><b>12:00</b>週選跨式</a><a href="https://zaisss1.github.io/txo-swing-alert/"><b>13:30</b>月週波段</a></nav>
 <div class="hero"><div class="k">TODAY</div><div class="verdict"><div class="v">{V}</div><div class="e">{en}</div></div>
 <div class="why">{html.escape(o['why'])}</div></div>
 <section>{legs}</section>
@@ -662,7 +667,7 @@ footer{{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}}
 報價來自期交所行情資訊網（可能延遲），下單以券商報價為準。歷史回測不代表未來，非投資建議。</footer>
 </div></body></html>"""
     stamp = f"{o['date']} {now_tw():%H:%M}"
-    page = page.replace('</header>', '</header>' + NOTIFY_JS.replace('__STAMP__', stamp), 1)
+    page = page.replace('</nav>', '</nav>' + NOTIFY_JS.replace('__STAMP__', stamp), 1)
     p = os.path.join(HERE, '今日進場檢查.html')
     if CLOUD:
         sd = os.path.join(HERE, 'site'); os.makedirs(sd, exist_ok=True); p = os.path.join(sd, 'index.html')
