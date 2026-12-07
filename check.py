@@ -701,7 +701,7 @@ footer{{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}}
 </style></head><body><div class="wrap">
 <header><div class="brand">選擇權-1200週選跨式-交易工具<span>12:00 買 100 點・5倍／10倍出場</span></div>
 <div class="date"><b>{o['date']}・週{o['wd']}</b>更新 {now_tw():%H:%M}</div></header>
-<nav class="tabs"><a href="https://zaisss1.github.io/txo-open-alert/"><b>08:45</b>日內波段</a><a href="https://zaisss1.github.io/reco/" class="on"><b>12:00</b>週選跨式</a><a href="https://zaisss1.github.io/txo-swing-alert/"><b>13:30</b>月週波段</a></nav>
+<nav class="tabs"><a href="https://zaisss1.github.io/txo-open-alert/"><b>08:45</b>日內波段</a><a href="https://zaisss1.github.io/reco/" class="on"><b>12:00</b>週選跨式</a><a href="https://zaisss1.github.io/txo-mstraddle/"><b>12:00</b>月選跨式</a><a href="https://zaisss1.github.io/txo-swing-alert/"><b>13:30</b>月週波段</a></nav>
 <div class="hero"><div class="k">TODAY</div><div class="verdict"><div class="v">{V}</div><div class="e">{en}</div></div>
 <div class="why">{html.escape(o['why'])}</div></div>
 <section>{legs}</section>
