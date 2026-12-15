@@ -204,6 +204,71 @@ def next_wed(D):
     return D + datetime.timedelta((2 - D.weekday()) % 7 + (7 if D.weekday() <= 2 else 0))
 
 
+
+# ── 空頭警示（1-3 研究，2026-12）：只提示，不改進場判斷、合約和口數 ──
+CAP_START, CAP_FROM = 100000, '2026/11/03'   # 本金 10 萬；網站實際交易從這天開始累計
+CAP_STOP, CAP_FLOOR = 50000, 30000           # 本金停止線（建議暫停）／完全停
+
+
+def bear_status(closes, prev):
+    """用台指期近月收盤（到昨天）算空頭排列、60日跌幅、觀察線。"""
+    c = [closes[d][0] for d in prev]
+    m = lambda a: sum(a) / len(a)
+    pc = c[-1]
+    b = dict(pc=pc, n=len(c))
+    if len(c) < 140:
+        b['err'] = f'收盤資料只有 {len(c)} 天，需要 140 天'
+        return b
+    ma20, ma60, ma120, ma120o = m(c[-20:]), m(c[-60:]), m(c[-120:]), m(c[-140:-20])
+    b.update(ma20=ma20, ma60=ma60, ma120=ma120, ma120_down=ma120 < ma120o, r60=(pc / c[-61] - 1) * 100,
+             hi=max(c), dd=(pc / max(c) - 1) * 100)
+    b['arr'] = pc < ma20 < ma60 < ma120 and ma120 < ma120o
+    # 觀察線：過去 120 日（不含昨天）最低收盤，若比之前高點低 20% 以上，就是「大跌後低點」
+    w = c[-121:-1]; j = min(range(len(w)), key=lambda k: w[k]); L = w[j]; jd = prev[-121 + j]
+    pk = max(c[:len(c) - 121 + j + 1])
+    if L <= pk * 0.8:
+        reb = max(w[j + 1:]) if j < len(w) - 1 else L
+        b.update(line=L, line_d=jd, line_gap=(pc / L - 1) * 100, broke=pc < L and reb >= L * 1.1)
+    return b
+
+
+def capital_status(b):
+    """帳戶估計＝本金 10 萬＋網站實際交易（2026/11/03 起）累計淨損益。"""
+    import reco_trades
+    H = load_history()
+    if not H:   # 本機版沒有 history.json → 讀旁邊 reco-cloud 的雲端紀錄
+        alt = os.path.join(os.path.dirname(HERE), 'reco-cloud', 'history.json')
+        if os.path.exists(alt): H = json.load(open(alt, encoding='utf-8'))
+    tok = os.environ.get('FINMIND_TOKEN') or (open(TOKEN_FILE, encoding='utf-8').read().strip() if TOKEN_FILE else '')
+    live = reco_trades.live(H, tok, today_tw().isoformat()) if H else []
+    pn = sum(x['pnl'] for t in live for x in t['res'] if t['d'] >= CAP_FROM)
+    eq = CAP_START + pn
+    above60 = b.get('ma60') is not None and b['pc'] > b['ma60']
+    if eq < CAP_FLOOR: st, msg = 'red', f'帳戶估 {eq:,.0f} < 3 萬：建議完全停'
+    elif eq < CAP_STOP and not above60: st, msg = 'red', f'帳戶估 {eq:,.0f} < 5 萬：建議暫停，等收盤站回 60 日線'
+    elif eq < CAP_STOP: st, msg = 'orange', f'帳戶估 {eq:,.0f} < 5 萬，已站回 60 日線：可恢復，建議每腳 1 口'
+    else: st, msg = 'green', f'帳戶估 {eq:,.0f}（停止線 5 萬）'
+    return dict(eq=eq, n=len(live), st=st, msg=msg)
+
+
+def bear_lines(o):
+    """回傳 (燈號, [文字行])，給網頁、信件、Bark 共用。"""
+    b, cap = o.get('bear') or {}, o.get('cap') or {}
+    if b.get('err'): return 'wait', [f"空頭警示：{b['err']}"]
+    L = []
+    arr = b['arr']
+    L.append(f"空頭排列：{'成立 ⚠' if arr else '沒有'}（昨收 {b['pc']:,.0f}・20日線 {b['ma20']:,.0f}・60日線 {b['ma60']:,.0f}・120日線 {b['ma120']:,.0f}{'↓' if b['ma120_down'] else '↑'}）")
+    L.append(f"60日漲跌 {b['r60']:+.1f}%・距近 140 日高點 {b['dd']:+.1f}%")
+    if 'line' in b:
+        L.append(f"觀察線（大跌後低點）：{b['line']:,.0f}（{b['line_d'][5:]}），" + ('已跌破 ⚠' if b['broke'] else f"目前還高 {b['line_gap']:+.1f}%"))
+    else:
+        L.append('觀察線：近 120 日沒有跌 20% 以上的低點')
+    if cap: L.append('本金：' + cap['msg'])
+    if arr: L.insert(0, '⚠ 建議：空頭排列亮燈期間，每腳只買 1 口（網站顯示 ×2 口時，自己改買 1 口）')
+    lv = 'red' if cap.get('st') == 'red' else ('orange' if arr or b.get('broke') or cap.get('st') == 'orange' else 'green')
+    return lv, L
+
+
 def main():
     D = today_tw()
     if len(sys.argv) > 1 and sys.argv[1][:1].isdigit():
@@ -211,7 +276,7 @@ def main():
     while D.weekday() >= 5:
         D += datetime.timedelta(1)
     Ds = D.strftime('%Y/%m/%d')
-    closes = taifex_daily(D - datetime.timedelta(60), D)
+    closes = taifex_daily(D - datetime.timedelta(210), D)   # 210 天：空頭警示的 120 日線需要約 140 個交易日
     prev = sorted(d for d in closes if d < Ds)
     o = dict(date=Ds, wd=WD[D.weekday()], wd_ok=D.weekday() in RULE)
     # ② 20日漲跌：昨天收盤 vs 今天往回數第20個交易日的收盤
@@ -223,6 +288,14 @@ def main():
     r10 = (pc / closes[prev[-11]][0] - 1) * 100
     r3 = (pc / closes[prev[-4]][0] - 1) * 100
     o.update(r10=r10, r3=r3)
+    try:   # 空頭警示：只提示，不影響下面的進場判斷
+        o['bear'] = bear_status(closes, prev)
+    except Exception as e:
+        o['bear'] = dict(err=f'計算失敗：{e}')
+    try:
+        o['cap'] = capital_status(o['bear'])
+    except Exception as e:
+        o['cap'] = dict(st='wait', msg=f'帳戶估算失敗：{e}')
     # ③ 120MA（排程模式下，若今天上午資料還沒齊，每分鐘重試，最多 10 次）
     try:
         tok = os.environ.get('FINMIND_TOKEN') or open(TOKEN_FILE, encoding='utf-8').read().strip()
@@ -356,6 +429,8 @@ def mail_body(o):
          f"　　　{ma_text(ma)}",
          f"🔎 ④ 短線篩選：10日 {o['r10']:+.2f}%、3日 {o['r3']:+.2f}%",
          '　　　（10日漲>3% 不買Call、3日跌>2% 不買Put）', '']
+    lv, bl = bear_lines(o)
+    L += [f"■ 空頭警示 {dict(green='🟢', orange='🟠', red='🔴', wait='⏳')[lv]}（只提醒，不影響上面的進場判斷）"] + ['　' + x for x in bl] + ['']
     op = o.get('opt') or {}
     L.append('■ 買什麼' if o['verdict'] == '進場' else '■ 合約（今天不進場，僅供參考）')
     if op.get('error'):
@@ -436,6 +511,8 @@ def send_bark(o):
         return
     op, go = o.get('opt') or {}, o['verdict'] == '進場'
     body = [o['why']]
+    lv, bl = bear_lines(o)
+    if lv in ('orange', 'red'): body.append(dict(orange='🟠', red='🔴')[lv] + ' 空頭警示（只提醒）：' + '；'.join(x for x in bl if x.startswith('⚠') or '本金' in x))
     if go and op.get('name'):
         body.append(f"{op['name']}（{op['exp'][5:]}到期）")
         body += [f"買 {'Call' if cp == 'C' else 'Put'} {op[cp]['K']:,} ×{op[cp].get('q', 1)}口 @{op[cp]['px']:g}"
@@ -575,6 +652,20 @@ def trades_html(asof=''):
     return live_sec + sum_sec + bt_sec
 
 
+def bear_html(o):
+    lv, bl = bear_lines(o)
+    col = dict(green='#0a7d4f', orange='#a16207', red='#b4232c', wait='#8a8a85')[lv]
+    lab = dict(green='無', orange='注意', red='本金警示', wait='待確認')[lv]
+    rows = ''.join(f"<div style='padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.6'>{html.escape(x)}</div>" for x in bl)
+    return (f"<section><div class='sh'><div><div class='k'>BEAR WATCH</div><div class='h'>空頭警示"
+            f"<span class='exp' style='color:{col};font-weight:700'>{lab}</span></div></div></div>"
+            f"<div style='border-left:4px solid {col};padding-left:12px'>{rows}</div>"
+            "<div class='hs' style='margin-top:10px'>只是提醒，不會改變上面的進場判斷、合約和口數。"
+            "空頭排列＝收盤&lt;20日線&lt;60日線&lt;120日線且120日線下彎（2000、2008 在這階段之後再跌約 50%）；"
+            "本金停止線：帳戶估計 &lt; 5 萬建議暫停、站回 60 日線再恢復（每腳 1 口）、&lt; 3 萬完全停。"
+            "帳戶估計＝10 萬＋網站實際交易（2026/11/03 起）累計淨損益，和實際帳戶可能有差。</div></section>")
+
+
 def write_html(o, hist):
     V = o['verdict']
     accent = {'進場': '#0a7d4f', '不進場': '#b4232c', '待確認': '#a16207'}[V]
@@ -622,6 +713,9 @@ def write_html(o, hist):
                       f"<div class='grid'><div><span>買／賣</span>{v['bid'] or '—'} / {v['ask'] or '—'}</div>"
                       f"<div><span>5 倍</span>{v['five']:,}</div><div><span>10 倍出場</span>{v['ten']:,}</div></div>{flag}</div>")
         tag = "<span class='ref'>僅供參考・今天不進場</span>" if V == '不進場' else ''
+        if (o.get('bear') or {}).get('arr'):
+            cards = ("<div class='note' style='grid-column:1/-1;color:#a16207;font-weight:600'>⚠ 空頭排列亮燈：建議每腳只買 1 口"
+                     "（下面顯示的口數是原規則，自己改成 1 口）</div>") + cards
         legs = (f"<div class='sh'><div><div class='k'>CONTRACT</div><div class='h'>{html.escape(op['name'])}"
                 f"<span class='exp'>{op['exp']} 到期</span></div></div>{tag}</div><div class='legs'>{cards}</div>")
 
@@ -706,6 +800,7 @@ footer{{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}}
 <div class="why">{html.escape(o['why'])}</div></div>
 <section>{legs}</section>
 <section><div class="sh"><div><div class="k">CHECKLIST</div><div class="h">進場條件</div></div></div>{conds}</section>
+{bear_html(o)}
 {history_html()}
 {trades_html(hist[-1][0] if hist else '')}
 <section><div class="sh"><div><div class="k">TAIEX FUTURES</div><div class="h">近 25 日收盤</div></div>
