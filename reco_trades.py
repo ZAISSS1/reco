@@ -68,7 +68,16 @@ def settle(rows, con, K, cp, px, q, d0, exp, today, tok=None):
                 F = parity(rows, con, exp) or (tx_open(exp, tok) if tok else None)
                 if F: sp = max(F - K, 0) if cp == 'C' else max(K - F, 0)
             res = (round(sp, 1), '結算', exp); break
-    fee = lambda x: 22 * q + (22 * q if x > 0 else 0)
+    if not res:
+        # 最後一個日盤之後已收盤的夜盤（期交所把夜盤標成隔天日期）：隔天日盤資料還沒出來前也要先判斷
+        last = days[-1]['date'] if days else d0; k = max(len(days), 1)
+        for nd in sorted(n for n in night if last < n <= exp):
+            nt = night[nd]; no, nh = float(nt['open'] or 0), float(nt['max'] or 0)
+            if no > 0 and ((k == 1 and no >= 5 * base) or no >= 10 * base): res = (no, '夜盤開盤≥5倍' if k == 1 and no < 10 * base else '夜盤開盤≥10倍', nd + ' 夜')
+            elif nh >= 10 * base: res = (10 * base, '夜盤碰10倍', nd + ' 夜')
+            if res: break
+            if float(nt['close'] or 0) > 0: mark = float(nt['close'])
+    fee =lambda x: 22 * q + (22 * q if x > 0 else 0)
     if res:
         xp, how, xd = res
         return dict(xp=xp, how=how, xd=xd, pnl=round((xp - px) * 50 * q - fee(xp)), done=True)
