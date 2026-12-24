@@ -744,7 +744,7 @@ body{{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto San
 .wrap{{max-width:760px;margin:0 auto;padding:32px 16px 48px}}
 header{{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:18px;border-bottom:1.5px solid var(--ink)}}
 .brand{{font-size:26px;font-weight:700;letter-spacing:-.03em}}
-.tabs{{display:flex;gap:6px;margin:14px 0 0}}
+.tabs{{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}}
 .tabs a{{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);text-decoration:none;font-weight:600;white-space:nowrap}}
 .tabs a b{{font-variant-numeric:tabular-nums;margin-right:4px}}
 .tabs a.on{{background:var(--ink);color:var(--bg);border-color:var(--ink)}}
@@ -795,7 +795,7 @@ footer{{padding-top:22px;font-size:12px;color:var(--mute);line-height:1.8}}
 </style></head><body><div class="wrap">
 <header><div class="brand">選擇權-1200週選跨式-交易工具<span>12:00 買 100 點・5倍／10倍出場</span></div>
 <div class="date"><b>{o['date']}・週{o['wd']}</b>更新 {now_tw():%H:%M}</div></header>
-<nav class="tabs"><a href="https://zaisss1.github.io/txo-open-alert/"><b>08:45</b>日內波段</a><a href="https://zaisss1.github.io/reco/" class="on"><b>12:00</b>週選跨式</a><a href="https://zaisss1.github.io/txo-mstraddle/"><b>12:00</b>月選跨式</a><a href="https://zaisss1.github.io/txo-swing-alert/"><b>13:30</b>月週波段</a></nav>
+<nav class="tabs"><a href="https://zaisss1.github.io/txo-open-alert/"><b>08:45</b>日內波段</a><a href="https://zaisss1.github.io/reco/" class="on"><b>12:00</b>週選跨式</a><a href="https://zaisss1.github.io/txo-mstraddle/"><b>12:00</b>月選跨式</a><a href="https://zaisss1.github.io/txo-swing-alert/"><b>13:30</b>月週波段</a><a href="https://zaisss1.github.io/tw-crash-entry/"><b>盤後</b>台股大跌進場工具</a></nav>
 <div class="hero"><div class="k">TODAY</div><div class="verdict"><div class="v">{V}</div><div class="e">{en}</div></div>
 <div class="why">{html.escape(o['why'])}</div></div>
 <section>{legs}</section>
